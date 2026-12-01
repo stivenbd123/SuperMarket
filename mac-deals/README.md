@@ -1,47 +1,72 @@
 # mac-deals
 
-Cada 30 minutos revisa refurb.me, calcula cuánto cuesta cada Mac puesta en Colombia,
-la compara con tu Excel y te muestra las que dejan $1.200.000 COP o más.
+Cada 30 minutos revisa refurb.me y Back Market (USA) usando **tu Chrome**, calcula cuánto
+te cuesta cada Mac puesta en Colombia, la compara con tu Excel de Marketplace y te avisa
+(notificación + `oportunidades.txt`) de las que dejan **$1.200.000 COP o más**, con la
+opinión de Claude sobre qué tan rara es la configuración.
+
+## Instalar (una sola vez, en la Terminal de la Mac)
+
+```
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/stivenbd123/SuperMarket/refs/heads/claude/eager-hopper-exa393/mac-deals/setup.sh)"
+```
+
+Queda todo en `~/mac-deals`. El instalador hace solo: Python 3.13, librerías, base de datos
+`macdeals` en tu PostgreSQL de brew, busca tu Excel en la Mac y lo importa, instala Claude
+Code, programa la tarea cada 30 minutos y corre la primera búsqueda.
+
+Lo único que puede pedirte:
+- Iniciar sesión en Claude (si no lo has hecho) y escribir `/exit`.
+- En Chrome: **Ver > Opciones para desarrolladores > Permitir JavaScript desde eventos de Apple**.
+- Darle **Permitir** cuando macOS pregunte si Terminal / Python puede controlar Google Chrome.
+
+## Cómo funciona
 
 | Archivo | Qué hace |
 |---|---|
-| `main.py` | Corre todo cada 30 min: TRM → refurb.me → filtro + Claude |
-| `refurbme.py` | Abre las páginas con Selenium y guarda las ofertas |
-| `deals.py` | Fórmula de costo y margen, filtro, y pregunta a Claude |
-| `trm.py` | TRM del día (datos.gov.co) |
-| `import_excel.py` | Pasa tu Excel a la tabla `market_refs` (se corre a mano) |
-| `db.py` | Todo lo que habla con Postgres |
-| `schema.sql` | Las tablas |
+| `main.py` | Una corrida: TRM → refurb.me → Back Market → filtro + Claude |
+| `chrome.py` | Maneja tu Chrome con AppleScript (ventana minimizada, se cierra al terminar) |
+| `refurbme.py` | 38 páginas por tamaño + chip, y 20 páginas de SKU por corrida (se turnan) |
+| `backmarket.py` | Busca los productos una vez al día y revisa 20 por corrida (se turnan) |
+| `deals.py` | Costo, margen, filtro, notificación y opinión de Claude |
+| `trm.py` | TRM del día (datos.gov.co); si falla usa la última guardada |
+| `import_excel.py` | Pasa tu Excel a la tabla `market_refs` |
+| `db.py` / `schema.sql` | La base de datos |
+| `com.mac-deals.plist` | La tarea de macOS que corre `main.py` cada 30 minutos |
+| `setup.sh` | El instalador (también sirve para actualizar) |
 
-## Arrancar en tu Mac
+La fórmula: `costo = (precio_USD × 1,08625 + 100) × TRM` y `margen = precio_venta − costo`.
+El precio de venta es "Tu precio de venta" del Excel o, si está vacío, el P25.
 
-1. Docker: `brew install --cask docker` y abre Docker Desktop una vez.
-2. Pon `Macs_Marketplace_Colombia_oct2026.xlsx` en esta carpeta.
-3. Token de Claude: corre `claude setup-token`, copia `.env.example` como `.env` y pega el token.
-4. Arrancar todo:
-   ```
-   docker compose up -d --build
-   docker compose run --rm app python import_excel.py
-   docker compose logs -f app
-   ```
+## Ver resultados
 
-## Ver la base
+- `oportunidades.txt`: lo último que pasó el filtro, con la opinión de Claude.
+- `run.log`: todo lo que hace cada corrida.
+- La base en TablePlus: host `localhost`, puerto `5432`, usuario = tu usuario de la Mac,
+  sin clave, base `macdeals`. La tabla `runs` dice si cada corrida salió `ok`, `blocked` o `error`.
+- Si actualizas el Excel: `cd ~/mac-deals && .venv/bin/python import_excel.py`
 
-DBeaver o la extensión "PostgreSQL" de VS Code: `localhost:5433`,
-usuario `macdeals`, clave `macdeals`, base `macdeals`.
+## Apagar y prender
 
-## En la nube
+```
+launchctl unload ~/Library/LaunchAgents/com.mac-deals.plist
+launchctl load -w ~/Library/LaunchAgents/com.mac-deals.plist
+```
 
-Igual que en la Mac, en cualquier servidor con Docker (un VPS de ~USD 5/mes):
-`git clone`, copiar el Excel y el `.env`, y `docker compose up -d --build`.
+## Subirlo a tu propio GitHub
 
-Ojo: Cloudflare suele bloquear IPs de servidores y navegadores sin ventana.
-Mira los logs de la primera corrida. Si dice `BLOQUEADO`, en ese servidor
-no sirve; no intentes saltarte el bloqueo.
+La carpeta ya es un repo de git. Crea un repo vacío en GitHub y:
 
-## Pendiente
+```
+cd ~/mac-deals
+git add .
+git commit -m "Primera versión de mac-deals"
+git remote add origin https://github.com/stivenbd123/mac-deals.git
+git push -u origin main
+```
 
-- Las páginas con más de 12 grupos (salen con "OJO" en el log) necesitan el respaldo por SKU.
-- La forma exacta del JSON de refurb.me no está verificada: si `save_group` falla,
-  revisa la primera corrida y ajusta los nombres de los campos.
-- Back Market.
+## Lo que no se pudo probar
+
+refurb.me y Back Market bloquean servidores en la nube, así que el código se probó con páginas
+simuladas. Si una tienda cambia la forma de sus datos, la corrida queda como `error` en `runs`
+y lo que devolvió la página queda en la carpeta `debug/`. Back Market es la parte menos segura.

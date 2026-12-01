@@ -5,10 +5,8 @@ from datetime import datetime, timezone
 import psycopg
 from psycopg.rows import dict_row
 
-# docker-compose.yml le pasa DATABASE_URL al script.
-DATABASE_URL = os.environ.get(
-    "DATABASE_URL", "postgresql://macdeals:macdeals@localhost:5433/macdeals"
-)
+# El PostgreSQL que instalaste con brew, base "macdeals", con tu usuario de la Mac
+DATABASE_URL = os.environ.get("DATABASE_URL", "postgresql://localhost:5432/macdeals")
 
 
 def now():
@@ -108,6 +106,16 @@ def start_run(conn, source):
     ).fetchone()
     conn.commit()
     return row["id"]
+
+
+def mark_inactive(conn, source):
+    # Las ofertas que no vemos hace más de un día ya no están a la venta
+    conn.execute(
+        """UPDATE listings SET is_active = FALSE
+           WHERE source = %s AND last_seen_at < now() - interval '1 day'""",
+        (source,),
+    )
+    conn.commit()
 
 
 def finish_run(conn, run_id, status, listings_found, error):
