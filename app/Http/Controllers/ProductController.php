@@ -62,7 +62,7 @@ class ProductController extends Controller
             'stock' => $request->stock,
             'min_stock' => $request->min_stock,
             'unit' => $request->unit,
-            'photo' => $image_url
+            'image_url' => $image_url
 
         ]);
         return response()->json($product, 201);

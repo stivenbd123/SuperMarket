@@ -22,7 +22,7 @@ return new class extends Migration
             $table->integer('stock');
             $table->integer('min_stock');
             $table->enum('unit', ['unidad', 'kilo', 'libra', 'litro']);
-            $table->string('photo')->nullable();
+            $table->string('image_url')->nullable();
             $table->timestamps();
         }
         );
