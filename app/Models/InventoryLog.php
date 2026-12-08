@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class InventoryLog extends Model
 {
-    protected $fillable = ['product_id', 'user_id', 'type', 'motive', 'stock_before', 'stock_after' ];
+    protected $fillable = ['product_id', 'user_id', 'type', 'motive', 'quantity', 'stock_before', 'stock_after' ];
 
      protected $casts = [
         'quantity' => 'integer',

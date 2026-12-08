@@ -72,7 +72,7 @@ class OrderController extends Controller
             $order->products()->attach($product->id, [
                 'quantity' => $item['quantity'],
                 'unit_price' => $product->price,
-                'subtotal' => $sub_total
+                'sub_total' => $sub_total
             ]);
 
             $stock_before = $product->stock;            
