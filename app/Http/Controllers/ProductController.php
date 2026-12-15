@@ -98,14 +98,14 @@ class ProductController extends Controller
             ], 404);
         }
 
-        $request->validate([
+        $data = $request->validate([
             'name' => 'sometimes|string|max:50',
             'description' => 'sometimes|string|max:200',
             'category_id' => 'sometimes|integer|exists:categories,id',
             'price' => 'sometimes|decimal:2',
         ]);
         
-        $product->update($request->validated());
+        $product->update($data);
         
         return response()->json($product);
     }

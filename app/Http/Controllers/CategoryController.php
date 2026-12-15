@@ -62,12 +62,12 @@ class CategoryController extends Controller
             ], 404); 
         }
 
-        $request->validate([
+        $data = $request->validate([
             'name' => 'sometimes|string|max:50',
             'description' => 'sometimes|string|max:50'
         ]);
 
-        $category->update($request->validated());
+        $category->update($data);
 
         return response()->json([
             'message' => 'Categoria actualizada correctamente',
