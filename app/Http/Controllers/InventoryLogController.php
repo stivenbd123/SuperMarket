@@ -85,7 +85,7 @@ class InventoryLogController extends Controller
      * Display the specified resource.
      */
     public function show($id)
-    {
+     {
         $inventory = InventoryLog::with('user', 'product')->find($id);
 
         if (!$inventory) {
