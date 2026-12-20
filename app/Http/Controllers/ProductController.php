@@ -36,11 +36,11 @@ class ProductController extends Controller
             'name' => 'required|string|max:40',
             'category_id' => 'required|exists:categories,id',
             'description' => 'nullable|string|max:70',
-            'price' => 'required|decimal:2',
+            'price' => 'required',
             'stock'  => 'required|integer',
             'min_stock' => 'required|integer',
             'unit' => 'required|string|in:unidad,libra,kilo,litro',
-            'photo' => 'required|image|mimes:jpeg,png,webp|max:2048'
+            'photo' => 'nullable|image|mimes:jpeg,png,webp|max:2048'
         ]);
 
         $image_url = $request->file('photo')->store('product_photos', 'public');
